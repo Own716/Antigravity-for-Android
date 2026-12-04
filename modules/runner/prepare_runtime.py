@@ -20,10 +20,10 @@ import manifest_verifier
 import pipeline
 
 # Expected SHA-256 of the patched core binaries.
-# Core 2.37.0 (updated 2026-12-02): patched with the modules/patches pipeline
+# Core 2.38.0 (updated 2026-12-04): patched with the modules/patches pipeline
 # with the failfast group skipped (Go 1.28 restructured its signatures).
-TARGET_SHA_FULL = "054c910b57603d24faa60ff64eecbe55333cea43c98bb8eef838718563cef9b3"
-TARGET_SHA_NO_BYPASS = "5440c6bfc349339eff2c1c76bcae6dd9754a5106837b66dcc209a84673291e26"
+TARGET_SHA_FULL = "0c45041f3e55f1a3f57afc4a8e1a8e8afae01ff0427376dfec748be867e3787a"
+TARGET_SHA_NO_BYPASS = "8b350866e44fd75989b3c792c3407538e56c38c1938bf5a1bcff731bb15a14be"
 DEFAULT_DEST = "/data/user/0/com.agy/files/standalone_runtime"
 
 def prepare(dest_runtime_dir: str = DEFAULT_DEST, no_bypass: bool = False) -> bool:
