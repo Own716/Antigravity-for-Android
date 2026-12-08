@@ -16,6 +16,7 @@ class AudioStreamingProcessor extends AudioWorkletProcessor {
     this.prev = 0;
     this.hasPrev = false;
     this.stopped = false;
+    this.mixBuf = null;
 
     this.port.onmessage = (event) => {
       if (event.data === 'stop') {
@@ -48,7 +49,43 @@ class AudioStreamingProcessor extends AudioWorkletProcessor {
    */
   process(inputs) {
     if (this.stopped) return false;
-    const ch = inputs && inputs[0] && inputs[0][0];
+    const channels = inputs && inputs[0];
+    if (!channels || channels.length === 0) return true;
+    let ch = channels[0];
+    if (channels.length > 1) {
+      let len = 0;
+      let count = 0;
+      for (let c = 0; c < channels.length; c++) {
+        const cur = channels[c];
+        if (cur && cur.length > 0) {
+          len = len === 0 ? cur.length : Math.min(len, cur.length);
+          count++;
+        }
+      }
+      if (count === 0 || len === 0) return true;
+      if (count > 1) {
+        if (!this.mixBuf || this.mixBuf.length !== len) {
+          this.mixBuf = new Float32Array(len);
+        } else {
+          this.mixBuf.fill(0);
+        }
+        for (let c = 0; c < channels.length; c++) {
+          const cur = channels[c];
+          if (cur && cur.length >= len) {
+            for (let i = 0; i < len; i++) this.mixBuf[i] += cur[i];
+          }
+        }
+        for (let i = 0; i < len; i++) this.mixBuf[i] /= count;
+        ch = this.mixBuf;
+      } else {
+        for (let c = 0; c < channels.length; c++) {
+          if (channels[c] && channels[c].length > 0) {
+            ch = channels[c];
+            break;
+          }
+        }
+      }
+    }
     if (!ch || ch.length === 0) return true;
 
     const sr =

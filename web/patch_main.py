@@ -45,7 +45,10 @@ def patch_main(file_path):
         window_end = min(len(content), theme_idx + 500)
         window_text = content[window_start:window_end]
         theme_pattern = re.compile(
-            r'([A-Za-z0-9_$]+)\.createElement\(([A-Za-z0-9_$]+),\{label:"Theme",.*?onSelect:[A-Za-z0-9_$]+\}\)'
+            r'([A-Za-z0-9_$]+)\.createElement\(([A-Za-z0-9_$]+),\{label:"Theme",.*?onSelect:[A-Za-z0-9_$]+\}\)',
+            # Core 2.39.0: the Theme props span a literal newline before
+            # onSelect, so '.' must match '\n' too.
+            re.DOTALL,
         )
         theme_match = theme_pattern.search(window_text)
         if theme_match:
