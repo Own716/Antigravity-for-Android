@@ -23,7 +23,11 @@ def patch_in_body(body: bytes) -> Tuple[str, int, int, int]:
     c_old = body.count(old_enc)
     c_new = body.count(new_enc)
 
-    if c_old == 1 and c_new == 0:
+    # Core 2.40.0: the pclntab window starts 0xc0 before the real entry,
+    # so the previous function's tail can contain the new encoding too
+    # (fchmodat2 window includes a stray MOVZ X0,#53). The old syscall
+    # number load is unique, so patch it regardless of c_new.
+    if c_old == 1:
         return "patch", body.find(old_enc), c_old, c_new
     if c_old == 0 and c_new >= 1:
         return "already", body.find(new_enc), c_old, c_new
