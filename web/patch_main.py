@@ -31,7 +31,9 @@ def patch_main(file_path):
         # Core 2.33 Appearance component: the theme-mode comparisons were split
         # into separate statements (B=b!==3; var E=b!==2;) and the setter arrow
         # is gone. Anchor on that pair instead.
-        hook_pattern_v2 = re.compile(r'([A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==3;\s*var\s+[A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==2;)')
+        # Core 2.41.1: the pair ends with a comma (more vars follow in the
+        # same declaration: var Q=g!==2,R=chrome.i18n.getMessage(...),...).
+        hook_pattern_v2 = re.compile(r'([A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==3;\s*var\s+[A-Za-z0-9_$]+=[A-Za-z0-9_$]+!==2[,;])')
         hook_match = hook_pattern_v2.search(content)
         new_style = hook_match is not None
 
@@ -53,6 +55,24 @@ def patch_main(file_path):
         theme_match = theme_pattern.search(window_text)
         if theme_match:
             react_id = theme_match.group(1)
+
+    if not theme_match:
+        # Core 2.41.1: UI strings moved to chrome.i18n.getMessage catalogs,
+        # so the Theme row is {label:S,value:g,...,onSelect:m} with the
+        # label in a variable. Anchor on the Appearance section id instead.
+        theme_pattern_v2 = re.compile(
+            r'([A-Za-z0-9_$]+)\.createElement\([A-Za-z0-9_$]+,\s*\{label:[A-Za-z0-9_$]+,value:[A-Za-z0-9_$]+,options:[A-Za-z0-9_$]+,.*?onSelect:[A-Za-z0-9_$]+\}\)',
+            re.DOTALL,
+        )
+        # 'id:"theme"}' also appears in the settings registry; try each
+        # occurrence until the Theme row pattern matches after it.
+        for theme_m in re.finditer(r'id:"theme"\}', content):
+            window_text = content[theme_m.start():theme_m.start() + 800]
+            theme_match = theme_pattern_v2.search(window_text)
+            if theme_match:
+                react_id = theme_match.group(1)
+                new_style = True
+                break
 
     if not hook_match or not theme_match:
         # Upstream bundle restructured (seen with core 2.33.0: the Appearance
