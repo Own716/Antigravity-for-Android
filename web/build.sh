@@ -181,4 +181,14 @@ else
     printf 'node not found; skipped node --check\n'
 fi
 
+# main.js derives the i18n catalog URL from its own script src
+# (./generated/main.js -> /generated/i18n/<locale>.json), while the catalogs
+# live in web/i18n/. Stage a copy under generated/ so the request resolves
+# instead of returning index.html and failing JSON parse.
+if [ -d "$SCRIPT_DIR/i18n" ]; then
+    mkdir -p "$GEN_DIR/i18n"
+    cp -f "$SCRIPT_DIR"/i18n/*.json "$GEN_DIR/i18n/"
+    printf 'web: staged i18n catalogs into generated/i18n\n'
+fi
+
 exit 0

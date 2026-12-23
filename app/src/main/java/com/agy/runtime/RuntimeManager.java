@@ -61,6 +61,11 @@ public final class RuntimeManager {
     // by every instance, is the single source of truth.
     private static volatile int httpsPort = -1;
     private static volatile int httpsPortIndex = 0;
+    // Core 2.42+ presents a fresh self-signed certificate on every start, so
+    // the core itself listens on an internal port and CoreTlsProxy fronts
+    // the public httpsPort with the app's fixed loopback certificate (the
+    // one CoreReadyProbe pins and network_security_config trusts).
+    private static volatile int coreInternalPort = -1;
     private static boolean staleCoresCleaned = false;
 
     /**
@@ -81,6 +86,8 @@ public final class RuntimeManager {
                 return httpsPort;
             }
             httpsPort = selectHttpsPort();
+            coreInternalPort = selectCoreInternalPort(httpsPort);
+            com.agy.core.CoreTlsProxy.ensureStarted(appContext, httpsPort, coreInternalPort);
             return httpsPort;
         }
     }
@@ -134,12 +141,32 @@ public final class RuntimeManager {
             if (isFree(port) || isOurCore(port)) {
                 httpsPortIndex = idx;
                 httpsPort = port;
+                coreInternalPort = selectCoreInternalPort(port);
+                com.agy.core.CoreTlsProxy.ensureStarted(appContext, port, coreInternalPort);
                 Log.i("RuntimeManager", "advanced https port to " + port);
                 return port;
             }
         }
         return httpsPort > 0 ? httpsPort : candidates[0];
       }
+    }
+
+    /** Internal port the core process itself binds (behind CoreTlsProxy). */
+    public int getCoreInternalPort() {
+        getHttpsPort();
+        return coreInternalPort;
+    }
+
+    private int selectCoreInternalPort(int publicPort) {
+        for (int offset = 20; offset < 30; offset++) {
+            int candidate = publicPort + offset;
+            if (isFree(candidate) || isOurCore(candidate)) {
+                return candidate;
+            }
+        }
+        Log.w("RuntimeManager", "no free internal core port near " + publicPort
+                + "; core will bind the public port directly");
+        return publicPort;
     }
 
     /**
@@ -340,7 +367,7 @@ public final class RuntimeManager {
         cmd.add("--override_user_agent_name");
         cmd.add("antigravity");
         cmd.add("--https_server_port");
-        cmd.add(String.valueOf(getHttpsPort()));
+        cmd.add(String.valueOf(getCoreInternalPort()));
         cmd.add("--csrf_token");
         cmd.add(csrfToken);
         // Stable across builds: HOME/.gemini/<APP_DATA_DIR_NAME>.
