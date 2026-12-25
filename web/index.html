@@ -79,6 +79,66 @@
         width: 100%;
         height: 100%;
       }
+      /* Mobile UI polish, borrowed from the official Antigravity mobile
+         app's design language (task-console: big-radius bottom composer,
+         tonal cards, thumb-zone approvals). Scoped to phone width only;
+         Desktop Mode (800px viewport) is untouched. Selectors anchor on
+         stable data-testid / surface classes, no layout restructuring. */
+      @media (max-width: 640px) {
+        /* Composer: 24px radius + soft tonal shadow, safe-area bottom. */
+        .surface-composer {
+          border-radius: 24px !important;
+          box-shadow: 0 8px 28px -12px rgb(0 0 0 / 0.22);
+        }
+        .surface-composer-card {
+          border-radius: 23px !important;
+        }
+        [data-testid="input-box-bottom-toolbar"] {
+          padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+          gap: 8px !important;
+        }
+        /* Editor text at 16px: readable, no focus zoom jump. */
+        .surface-composer [contenteditable="true"] {
+          font-size: 16px !important;
+          line-height: 1.5 !important;
+        }
+        /* Send / mic: thumb-size round targets. */
+        [data-testid="send-button"],
+        [data-testid="chat-composer-mic"] {
+          min-width: 44px !important;
+          min-height: 44px !important;
+          border-radius: 999px !important;
+        }
+        /* Approval / permission actions in the thumb zone: >=48px. */
+        [data-testid="inline-permission-card"] button,
+        [data-testid="subagent-approve"],
+        [data-testid="subagent-deny"],
+        [data-testid="computer-confirmation-card"] button {
+          min-height: 48px !important;
+          padding-inline: 18px !important;
+          border-radius: 16px !important;
+        }
+        /* Tonal cards: 20px radius, softer border, unified spacing. */
+        [data-testid="inline-permission-card"],
+        [data-testid="inline-card"],
+        [data-testid="artifact-card"],
+        [data-testid="changed-files-card"],
+        [data-testid="running-items-card"],
+        [data-testid="queued-messages-card"] {
+          border-radius: 20px !important;
+          box-shadow: 0 4px 18px -10px rgb(0 0 0 / 0.18);
+        }
+        [data-testid="user-message-bubble"] {
+          border-radius: 20px !important;
+          padding: 10px 14px !important;
+        }
+        /* Seasonal hat: slightly smaller and nudged in from the edge so
+           it does not clip against the phone screen edge. */
+        [data-testid="holiday-hat-button"] {
+          width: 56px !important;
+          left: 14px !important;
+        }
+      }
       </style>
   </head>
   <body>

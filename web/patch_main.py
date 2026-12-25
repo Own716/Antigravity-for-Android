@@ -10,6 +10,46 @@ import sys
 import os
 import re
 
+def patch_seasonal(content):
+    """放开官方 Seasonal Touches（圣诞雪/冰霜/圣诞帽）的本地门控。
+
+    官方把 holidayFrost 限制在 Web.Desktop/Electron、圣诞帽在
+    mobileLayout 时整组件返回 null；服务端 flag 与日期判定
+    （2026-12 至 2027-01-01）仍由官方控制，过期自动下线。
+    两条正则锚定 flag 名字面量，失效只警告、不挂构建。
+    """
+    # 1. 雪+冰霜：host 门控加 Web.Mobile（enabled 与 ignore-date 两条）。
+    frost_pat = re.compile(
+        r'host:\[([A-Za-z_$][\w$]*)\.Web\.Desktop,\1\.Electron\]'
+        r'(,customFlag:"enable-holiday-frost(?:-ignore-date)?")'
+    )
+    content, n = frost_pat.subn(
+        r'host:[\1.Web.Desktop,\1.Electron,\1.Web.Mobile]\2', content)
+    if n:
+        print(f"[web-patch] seasonal: holidayFrost host gate opened to Web.Mobile ({n})")
+    elif 'Web.Mobile],customFlag:"enable-holiday-frost"' in content:
+        print("[web-patch] seasonal: holidayFrost already open to Web.Mobile")
+    else:
+        print("[web-patch] WARNING: seasonal holidayFrost pattern not matched; "
+              "snow/frost stays desktop-only", file=sys.stderr)
+
+    # 2. 圣诞帽：组件里 g=mobileLayout() 后 a||b||g||... 返回 null，
+    #    把该处 g 钉为 !1（锚定 enable-holiday-hat-ignore-date 字面量）。
+    hat_pat = re.compile(
+        r'("enable-holiday-hat-ignore-date"\)),([A-Za-z_$][\w$]*)'
+        r'=[A-Za-z_$][\w$]*\(\);return ([A-Za-z_$][\w$]*)\|\|'
+        r'([A-Za-z_$][\w$]*)\|\|\2\|\|'
+    )
+    content, n = hat_pat.subn(r'\1,\2=!1;return \3||\4||\2||', content)
+    if n:
+        print("[web-patch] seasonal: holiday hat mobileLayout gate opened")
+    elif re.search(r'"enable-holiday-hat-ignore-date"\),[A-Za-z_$][\w$]*=!1;return', content):
+        print("[web-patch] seasonal: holiday hat already open on mobileLayout")
+    else:
+        print("[web-patch] WARNING: seasonal holiday hat pattern not matched; "
+              "hat stays hidden on mobileLayout", file=sys.stderr)
+    return content
+
 def patch_main(file_path):
     if not os.path.isfile(file_path):
         print(f"[web-patch] file not found: {file_path}", file=sys.stderr)
@@ -18,8 +58,14 @@ def patch_main(file_path):
     with open(file_path, "r", encoding="utf-8") as f:
         content = f.read()
 
+    original = content
+    content = patch_seasonal(content)
+
     if "Desktop Mode" in content or "ag_desktop_mode" in content:
         print("[web-patch] Desktop Mode toggle already present in main.js")
+        if content != original:
+            with open(file_path, "w", encoding="utf-8") as f:
+                f.write(content)
         return True
 
     # 1. State hook injection pattern in Appearance component:
@@ -81,6 +127,9 @@ def patch_main(file_path):
         # into the wrong scope; the bundle ships pristine and the toggle is
         # lost until the patterns are re-adapted.
         print(f"[web-patch] WARNING: patterns not matched: hook={bool(hook_match)}, theme={bool(theme_match)}; shipping main.js WITHOUT the Desktop Mode toggle", file=sys.stderr)
+        if content != original:
+            with open(file_path, "w", encoding="utf-8") as f:
+                f.write(content)
         return True
 
     orig_hook = hook_match.group(1)
