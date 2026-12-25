@@ -53,10 +53,6 @@ bundle iife patches/task_live.js
 src/patches/task_live/config.js
 src/patches/task_live/observer.js
 
-bundle iife patches/zh_i18n.js
-src/patches/zh_i18n/config.js
-src/patches/zh_i18n/dict.js
-src/patches/zh_i18n/engine.js
 
 bundle iife patches/startup_ready.js
 src/patches/startup_ready/signal.js

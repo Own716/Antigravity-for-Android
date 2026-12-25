@@ -4,6 +4,29 @@
     <meta charset="UTF-8" />
     <title>Jetski Web</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0" />
+    <script>
+      // Desktop Mode: the desktop UA flips the app to its desktop layout
+      // (256px sidebar + content min-width), which cannot fit a phone-width
+      // layout viewport and squeezes the sidebar into a clipped rail.
+      // Give it a real desktop-width layout viewport (800px) and let
+      // WebView overview mode scale it to fit; pinch zoom stays available
+      // (no maximum-scale). Mobile mode keeps the meta above untouched.
+      (function () {
+        try {
+          var desktop = false;
+          if (window.Android && typeof window.Android.isDesktopMode === 'function') {
+            desktop = !!window.Android.isDesktopMode();
+          } else {
+            desktop = localStorage.getItem('ag_desktop_mode') === 'true';
+          }
+          if (desktop) {
+            var meta = document.querySelector('meta[name="viewport"]');
+            if (meta) meta.setAttribute('content', 'width=800, viewport-fit=cover');
+            document.documentElement.style.webkitTextSizeAdjust = '100%';
+          }
+        } catch (e) {}
+      })();
+    </script>
     <!-- Preconnect secondary CDNs for dynamic UI icons (Drive, Docs, Colab) -->
     <link rel="preconnect" href="https://www.gstatic.com" />
     <link rel="preconnect" href="https://ssl.gstatic.com" />
@@ -77,7 +100,6 @@
     <script src="./generated/patches/touch_model_menu.js"></script>
     <script src="./generated/patches/theme_sync.js"></script>
     <script src="./generated/patches/task_live.js"></script>
-    <script src="./generated/patches/zh_i18n.js"></script>
     <script src="./generated/bridge.core.js"></script>
     <script defer src="./prism_bundle.js"></script>
     <script defer src="./generated/main.js"></script>

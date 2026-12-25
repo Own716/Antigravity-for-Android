@@ -24,7 +24,27 @@ public final class AppHtmlInjector {
     private AppHtmlInjector() {
     }
 
+    /**
+     * Desktop Mode needs a desktop-width layout viewport: the desktop UA
+     * switches the UI to its desktop layout (256px sidebar + content
+     * min-width), which a phone-width viewport squeezes into a clipped
+     * rail. 800px fits sidebar + content; WebView overview mode scales
+     * it to the screen and pinch zoom remains available. The inline boot
+     * script in index.html does the same on reload paths that bypass
+     * this injector.
+     */
+    static final String DESKTOP_VIEWPORT = "width=800, viewport-fit=cover";
+    private static final String MOBILE_VIEWPORT =
+            "width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0";
+
     public static String inject(String html, AndroidBridge bridge, ThemeManager theme) {
+        try {
+            if (bridge.isDesktopMode()) {
+                html = html.replace(MOBILE_VIEWPORT, DESKTOP_VIEWPORT);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "desktop viewport rewrite failed", e);
+        }
         String boot;
         try {
             JSONObject config = new JSONObject(bridge.getConfig());

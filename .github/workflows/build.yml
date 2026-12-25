@@ -106,20 +106,25 @@ jobs:
         with:
           tag_name: v${{ steps.ver.outputs.name }}
           name: OwnAgy ${{ steps.ver.outputs.name }}
-          make_latest: true
+          prerelease: ${{ contains(steps.ver.outputs.name, '-preview') }}
+          make_latest: ${{ !contains(steps.ver.outputs.name, '-preview') }}
           files: |
             OwnAgy-*.apk
             SHA256SUMS.txt
           body: |
-            OwnAgy ${{ steps.ver.outputs.name }}（官方核心 2.43.0）
+            OwnAgy ${{ steps.ver.outputs.name }}（官方核心 2.43.1，预览版）
 
             ## 更新内容
 
-            ### 修复白屏进不去（2.9.11 / 2.9.12）
+            ### 修复 Desktop Mode 界面错乱
+            - 根因：桌面 UA 让界面切到桌面布局（256px 侧边栏 + 内容区最小宽度），但布局视口仍是手机宽度，侧边栏被挤成截断的图标窄条、展不开；设置页按窄屏全屏显示所以看起来正常。
+            - 修复：勾选 Desktop Mode 时改用 800px 桌面宽视口并自动缩放适配屏幕，侧边栏完整展开、主界面不再截断，可双指缩放。不勾选保持原手机端 UI 不变。
 
-            - 根因：官方核心 2.42 起每次启动都随机生成一张自签名证书，不再像 2.41 及以前那样使用固定内置证书。App 的核心就绪探活与 WebView 信任的都是旧固定证书，于是探活永远过不了、界面 RPC 全部 TLS 失败，打开后一直白屏只有加载点。
-            - 修复：核心改听内部端口，App 新增本机 TLS 代理（CoreTlsProxy）在原端口上用 App 自有固定回环证书对外，探活与 WebView 信任该证书，代理再转发到核心。覆盖安装即可，不用清数据、不用重新登录。
-            - 顺带修复：汉化目录请求路径（/generated/i18n/），此前请求落空导致目录加载失败。
+            ### 去掉自有汉化，改用官方中文
+            - 官方已自带简体中文（2.43.1 目录 7,577 条，绝大部分已翻译），移除自有词典与运行时翻译层，语言在 设置 > 外观 > 语言 里选简体中文。少数官方未译文案（多为专名/占位符）会显示英文。
+
+            ### 官方核心 2.43.0 → 2.43.1
+            - 修复返回用户在 设置 > 外观 里看不到语言菜单的问题（需退出重登才出现）。
 
             | 文件 | 说明 |
             | :--- | :--- |
@@ -127,4 +132,4 @@ jobs:
             | `OwnAgy-${{ steps.ver.outputs.name }}-standard.apk` | 标准版 |
             | `SHA256SUMS.txt` | 校验和 |
 
-            与旧版本签名一致，可直接覆盖安装。
+            预览版：与正式版签名一致，可直接覆盖安装，不用清数据、不用重新登录。

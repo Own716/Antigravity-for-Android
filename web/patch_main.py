@@ -116,7 +116,7 @@ def patch_main(file_path):
             + f',{react_id}.createElement("div",{{className:"flex items-center justify-between w-full py-2 px-3"}},'
             + f'{react_id}.createElement("div",null,'
             + f'{react_id}.createElement("div",{{className:"text-sm"}},"Desktop Mode"),'
-            + f'{react_id}.createElement("div",{{className:"text-sm text-muted-foreground leading-relaxed"}},"Use desktop viewport and user agent for the workspace")),'
+            + f'{react_id}.createElement("div",{{className:"text-sm text-muted-foreground leading-relaxed"}},"桌面布局：800px 宽视口 + 桌面 UA，侧边栏完整展开，可双指缩放")),'
             + f'{react_id}.createElement("input",{{type:"checkbox",checked:isDesktop,onChange:function(e){{onDesktopToggle(e.target.checked)}},className:"w-5 h-5 shrink-0 cursor-pointer"}}))'
             + f',{react_id}.createElement("div",{{className:"flex items-center justify-between w-full py-2 px-3"}},'
             + f'{react_id}.createElement("div",null,'
@@ -148,7 +148,7 @@ def patch_main(file_path):
 
         injected_theme = (
             orig_theme
-            + f',{react_id}.createElement({item_comp},{{label:"Desktop Mode",description:"Use desktop viewport and user agent for the workspace",'
+            + f',{react_id}.createElement({item_comp},{{label:"Desktop Mode",description:"桌面布局：800px 宽视口 + 桌面 UA，侧边栏完整展开，可双指缩放",'
             + f'rightElement:{react_id}.createElement({switch_comp},{{checked:isDesktop,onCheckedChange:onDesktopToggle}})}})'
         )
 
@@ -158,7 +158,7 @@ def patch_main(file_path):
     with open(file_path, "w", encoding="utf-8") as f:
         f.write(content)
 
-    print("[web-patch] Successfully patched Desktop Mode toggle into main.js (mobile by default, English)")
+    print("[web-patch] Successfully patched Desktop Mode toggle into main.js (mobile by default)")
     return True
 
 if __name__ == "__main__":
